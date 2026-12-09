@@ -1,0 +1,8 @@
+{
+  "name": "Remix HG94K Domain \u0026 Web Services",
+  "description": "มากกว่าโดเมน คืออนาคตของธุรกิจคุณ — บริการค้นหา ส่งคำขอจดทะเบียนโดเมน จัดการ DNS และวางระบบเว็บไซต์องค์กรโดย HG94K",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

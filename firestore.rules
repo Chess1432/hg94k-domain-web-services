@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global deny-by-default safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'tassanaitongyong99@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'company', 'phone', 'role', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('company' in data) || (data.company is string && data.company.size() <= 120))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && data.role in ['customer', 'admin']
+        && data.status in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDomain(data) {
+      return data.keys().hasAll(['id', 'tld', 'category', 'registerPriceThb', 'renewPriceThb', 'privacyIncluded', 'active', 'description', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'tld', 'category', 'registerPriceThb', 'renewPriceThb', 'privacyIncluded', 'active', 'description', 'updatedAt'])
+        && isValidId(data.id)
+        && data.tld is string && data.tld.size() >= 2 && data.tld.size() <= 20 && data.tld.matches('^\\.[a-z0-9.]+$')
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 40
+        && data.registerPriceThb is number && data.registerPriceThb >= 0 && data.registerPriceThb <= 1000000
+        && data.renewPriceThb is number && data.renewPriceThb >= 0 && data.renewPriceThb <= 1000000
+        && data.privacyIncluded is bool
+        && data.active is bool
+        && data.description is string && data.description.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'userId', 'customerEmail', 'customerName',
+          'domainName', 'tldId', 'tld', 'years', 'quotedPriceThb',
+          'addons', 'status', 'isSandbox', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'userId', 'customerEmail', 'customerName',
+          'domainName', 'tldId', 'tld', 'years', 'quotedPriceThb',
+          'addons', 'status', 'isSandbox', 'customerNote', 'adminNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 32
+        && isValidId(data.userId)
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.domainName is string && data.domainName.size() >= 3 && data.domainName.size() <= 120
+        && data.domainName.matches('^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]+)+$')
+        && isValidId(data.tldId)
+        && data.tld is string && data.tld.size() >= 2 && data.tld.size() <= 20
+        && data.years is number && data.years >= 1 && data.years <= 5
+        && data.quotedPriceThb is number && data.quotedPriceThb >= 0 && data.quotedPriceThb <= 5000000
+        && data.addons is list && data.addons.size() <= 6
+        && (data.addons.size() == 0 || (data.addons[0] is string && data.addons[0].size() <= 60))
+        && data.status in ['pending', 'approved', 'rejected', 'cancelled']
+        && data.isSandbox is bool && data.isSandbox == true
+        && (!('customerNote' in data) || (data.customerNote is string && data.customerNote.size() <= 400))
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorName', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorName', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt'])
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 60
+        && data.targetCollection in ['orders', 'domains', 'users', 'system']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: users ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == userId
+        && (
+          incoming().role == 'customer' ||
+          (incoming().role == 'admin' &&
+           request.auth.token.email == 'tassanaitongyong99@gmail.com' &&
+           request.auth.token.email_verified == true)
+        )
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'company', 'phone', 'role', 'status', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'company', 'phone', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: domains (Public Sandbox Catalog) ---
+    match /domains/{domainId} {
+      allow get: if isValidId(domainId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(domainId)
+        && isValidDomain(incoming())
+        && incoming().id == domainId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(domainId)
+        && isValidDomain(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tld', 'category', 'registerPriceThb', 'renewPriceThb',
+          'privacyIncluded', 'active', 'description', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(domainId);
+    }
+
+    // --- Collection: orders ---
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().isSandbox == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          exists(/databases/$(database)/documents/domains/$(incoming().tldId)) ||
+          incoming().tldId in ['com', 'net', 'org', 'info', 'co-th']
+        );
+      allow update: if isSignedIn()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().orderCode == existing().orderCode
+        && incoming().domainName == existing().domainName
+        && incoming().tldId == existing().tldId
+        && incoming().tld == existing().tld
+        && incoming().isSandbox == existing().isSandbox
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: auditLogs (Immutable) ---
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

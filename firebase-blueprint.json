@@ -1,0 +1,293 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered customer or administrator profile for HG94K Domain & Web Services.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "User email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Full name or display name."
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional organization or company name."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional contact phone number."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "admin"],
+          "description": "Access role enforced by backend and Firestore rules."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "description": "Account status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of account creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "DomainOffering": {
+      "title": "DomainOffering",
+      "description": "TLD catalog item and Sandbox pricing managed by administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID slug such as com, net, org, info, co-th."
+        },
+        "tld": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^\\.[a-z0-9.]+$",
+          "description": "Top-level domain extension e.g. .com or .co.th."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Domain category e.g. ธุรกิจสากล, องค์กร, ประเทศไทย."
+        },
+        "registerPriceThb": {
+          "type": "number",
+          "description": "Sandbox registration price in THB per year."
+        },
+        "renewPriceThb": {
+          "type": "number",
+          "description": "Sandbox renewal price in THB per year."
+        },
+        "privacyIncluded": {
+          "type": "boolean",
+          "description": "Whether WHOIS Domain Privacy is included."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this TLD is currently active in search and pricing."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Short Thai description of the TLD use case."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last catalog update."
+        }
+      },
+      "required": ["id", "tld", "category", "registerPriceThb", "renewPriceThb", "privacyIncluded", "active", "description", "updatedAt"]
+    },
+    "DomainOrder": {
+      "title": "DomainOrder",
+      "description": "Sandbox domain registration request submitted by an authenticated customer.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "description": "Human-readable order code e.g. HG-2026-0001."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID matching Firebase Auth UID."
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Customer email at time of request."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Customer display name at time of request."
+        },
+        "domainName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]+)+$",
+          "description": "Full requested domain name e.g. mybrand.com."
+        },
+        "tldId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference ID in /domains collection."
+        },
+        "tld": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "description": "TLD extension e.g. .com."
+        },
+        "years": {
+          "type": "number",
+          "description": "Requested registration duration in years (1-5)."
+        },
+        "quotedPriceThb": {
+          "type": "number",
+          "description": "Sandbox quoted total price in THB."
+        },
+        "addons": {
+          "type": "array",
+          "description": "Optional requested services such as DNS Management, Domain Privacy, Website Setup."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "cancelled"],
+          "description": "Review status of the Sandbox request."
+        },
+        "isSandbox": {
+          "type": "boolean",
+          "description": "Always true in Sandbox mode to indicate non-live registrar submission."
+        },
+        "customerNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional note from customer."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional review note added by admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of request creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": [
+        "orderCode",
+        "userId",
+        "customerEmail",
+        "customerName",
+        "domainName",
+        "tldId",
+        "tld",
+        "years",
+        "quotedPriceThb",
+        "addons",
+        "status",
+        "isSandbox",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative audit trail recording actor, action, target, and timestamp.",
+      "type": "object",
+      "properties": {
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator performing the action."
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the administrator."
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Action identifier e.g. ORDER_APPROVED, DOMAIN_UPDATED."
+        },
+        "targetCollection": {
+          "type": "string",
+          "enum": ["orders", "domains", "users", "system"],
+          "description": "Target collection affected."
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Target document ID or label."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Human-readable description of the change."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of audit entry."
+        }
+      },
+      "required": ["actorUid", "actorName", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and customer/admin role definitions."
+    },
+    "/domains/{domainId}": {
+      "schema": { "$ref": "#/entities/DomainOffering" },
+      "description": "TLD domain offerings and Sandbox pricing catalog."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/DomainOrder" },
+      "description": "Customer domain registration requests."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin action audit trail."
+    }
+  }
+}

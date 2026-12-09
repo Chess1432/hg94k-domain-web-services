@@ -1,0 +1,51 @@
+คำสั่งสร้างเว็บไซต์ HG94K สำหรับ Google AI Studio
+คัดลอกข้อความในส่วน PROMPT ด้านล่างไปวางใน Google AI Studio > Build mode
+________________
+
+
+PROMPT
+สร้าง เว็บไซต์ (Website) สำหรับเปิดผ่านเว็บเบราว์เซอร์ ชื่อ “HG94K Domain & Web Services” ไม่ใช่ Native Mobile App, ไม่ใช่ Android/iOS app, ไม่ใช่ PWA และไม่ใช่แอปที่ต้องติดตั้ง เว็บไซต์ต้องมี URL และสามารถ Deploy ให้ลูกค้าเข้าใช้งานผ่าน Chrome, Edge, Safari ได้
+เป้าหมาย
+สร้างเว็บไซต์บริษัทให้บริการค้นหาและส่งคำขอจดทะเบียนโดเมน โดยอ้างอิงภาพแบรนด์ HG94K ที่ผู้ใช้แนบไว้ ใช้ชื่อและ wordmark “HG94K” โทนสีน้ำเงิน-ขาว ดูเป็นบริษัทเทคโนโลยีที่น่าเชื่อถือ พร้อมสโลแกน “มากกว่าโดเมน คืออนาคตของธุรกิจคุณ” ภาษาไทยเป็นหลัก รองรับภาษาอังกฤษในชื่อบริการ
+รูปแบบเว็บไซต์
+* เป็น Multi-page website หรือ website ที่มี URL routes ชัดเจน เช่น /, /domains, /services, /pricing, /login, /register, /account, /admin
+* สร้างหน้าเว็บจริงที่มี navigation, footer, forms, tables และ dashboard
+* Responsive สำหรับ Desktop, Tablet และ Mobile browser แต่ต้องยังเป็นเว็บไซต์ ไม่สร้าง native app UI, bottom tab แบบแอป, app shell หรือ install prompt
+* ใช้ React + TypeScript สำหรับหน้าเว็บ และ Backend Node.js/API ตามความสามารถของ Google AI Studio Build
+* ใช้ Firebase Authentication และ Cloud Firestore สำหรับบัญชีและข้อมูลถาวร
+* สร้าง SEO title, meta description, favicon/brand identity และหน้า 404
+หน้าเว็บไซต์ที่ต้องมี
+1. หน้าแรก /: Header โลโก้ HG94K, เมนู, Hero, ช่องค้นหาโดเมน, บริการเด่น, ราคาเริ่มต้น, ขั้นตอนใช้บริการ, FAQ และ Footer
+2. ค้นหาโดเมน /domains: กรอกชื่อโดเมน เลือก TLD เช่น .com .net .org .info .co.th แสดงผลว่าง/ไม่ว่าง ราคา และปุ่มส่งคำขอ
+3. บริการ /services: Domain Registration, DNS Management, Domain Privacy, Website Setup
+4. ราคา /pricing: ตารางราคา ระบุชัดเจนว่าเป็นราคา Sandbox/ตัวอย่าง จนกว่าจะเชื่อมผู้ให้บริการจริง
+5. เข้าสู่ระบบ /login และ สมัครสมาชิก /register: ฟอร์มเว็บไซต์มาตรฐาน
+6. บัญชีลูกค้า /account: ข้อมูลโปรไฟล์และประวัติคำขอของผู้ใช้ที่เข้าสู่ระบบเท่านั้น
+7. หลังบ้าน /admin: Admin Dashboard จำกัดสิทธิ์เฉพาะผู้ดูแลระบบเท่านั้น
+ระบบสมาชิก
+* สมัครสมาชิกด้วยอีเมลและรหัสผ่าน
+* เข้าสู่ระบบ/ออกจากระบบ/ลืมรหัสผ่าน
+* ใช้ Firebase Authentication
+* role มี customer และ admin
+* ผู้สมัครทั่วไปห้ามเลือกหรือกำหนด role admin เอง
+* ตรวจสิทธิ์ซ้ำที่ Backend และ Firestore Security Rules ห้ามเชื่อ role จาก frontend
+บัญชี Admin เริ่มต้น
+ตั้งค่า secrets ฝั่ง server:
+* ADMIN_USERNAME=Faris aubdullah
+* ADMIN_PASSWORD=Admin1
+ห้ามฝังข้อมูลนี้ใน HTML, React, JavaScript ฝั่ง browser, source code ที่เผยแพร่ หรือ API response ให้ใช้ secrets เฉพาะตอน bootstrap บัญชี admin ฝั่ง server เท่านั้น Firebase Auth ต้องเป็นผู้จัดการรหัสผ่าน ไม่เก็บ plain-text password เอง หากต้องใช้ email สำหรับ Firebase Auth ให้เพิ่ม secret ADMIN_EMAIL และใช้ Faris aubdullah เป็น username/display name ในระบบ ห้ามสร้างบัญชีปลอมถ้ายังไม่ได้ตั้ง secrets แจ้งผู้ดูแลให้ตั้งค่าอย่างชัดเจน Admin1 เป็นรหัสผ่านทดสอบที่อ่อนแอ ต้องเปลี่ยนก่อนเปิดให้บุคคลอื่นใช้งาน และห้ามใช้ใน Production
+ความสามารถ Admin Dashboard
+* สรุปจำนวนสมาชิก โดเมน คำขอทั้งหมด คำขอรอตรวจสอบ และยอดคำขอที่อนุมัติ
+* ดู/อนุมัติ/ปฏิเสธคำขอจดโดเมน
+* เพิ่ม/แก้ไข/ปิดใช้งานโดเมนและราคา
+* ดูรายชื่อสมาชิกและ role โดยไม่แสดงรหัสผ่านหรือ token
+* Audit log บันทึกผู้กระทำ รายการ และเวลา
+* มี loading, error, empty state, pagination และ confirmation dialog
+ข้อมูลและความปลอดภัย
+ใช้ Firestore เป็นฐานข้อมูลถาวร มี collections: users, domains, orders, auditLogs พร้อม Security Rules แบบ deny-by-default ลูกค้าอ่านได้เฉพาะคำสั่งซื้อของตนเอง เฉพาะ Admin เท่านั้นที่จัดการโดเมน/คำขอ/สมาชิกได้
+ตรวจสอบ input ที่ server, rate limit, ป้องกัน XSS/CSRF/injection ตามรูปแบบ auth, ใช้ HTTPS, ไม่ส่ง secrets หรือ stack traces ไป browser และไม่บันทึก password/token ใน log
+ข้อจำกัดที่ต้องแสดงอย่างโปร่งใส
+เวอร์ชันเริ่มต้นเป็น Sandbox: การค้นหาโดเมนใช้ข้อมูลจำลอง ไม่ได้ตรวจ availability แบบ real-time กับ Cloudflare หรือ registrar; การส่งคำขอไม่ใช่การจดทะเบียนจริง; ไม่มีการชำระเงินจริง จนกว่าจะเชื่อม Registrar API และ Payment Gateway จริง ให้แยก service adapter ไว้รองรับการเชื่อมต่อภายหลัง ห้ามแสดงข้อความว่าจดทะเบียนหรือชำระเงินสำเร็จโดยไม่มีการเชื่อมระบบจริง
+เกณฑ์ส่งมอบ
+สร้างเว็บไซต์ให้ทำงานได้จริงใน Preview ไม่ใช่แค่ภาพ mockup ตรวจสอบทุก URL และทุกฟอร์ม ทดสอบสมัครสมาชิก/เข้าสู่ระบบ/ออกจากระบบ/ค้นหาโดเมน/ส่งคำขอ/ดูประวัติลูกค้า/สิทธิ์ Admin/แก้ไขโดเมน/อนุมัติคำขอ ทดสอบ refresh แล้วข้อมูลยังอยู่ใน Firestore แก้ build errors ก่อนส่งมอบ และสรุปวิธีตั้งค่า Firebase, Secrets และ Deploy เว็บไซต์ให้มี URL สาธารณะ
+เริ่มสร้างเว็บไซต์ตามข้อกำหนดทั้งหมดทันที อย่าสร้างแอปมือถือ และอย่าตอบกลับเป็นเพียงแผนงาน
